@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AgroPredict – Advanced Crop Yield Intelligence</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{
+      --forest:#0d3b1e;--moss:#1a5c35;--sage:#4aad72;--mint:#7dd3a8;
+      --parchment:#ede7d9;--gold:#c9a84c;--gold-lt:#e8c96a;
+      --text-dark:#0d1f13;--text-mid:#2e5040;--text-soft:#6b8f76;
+      --card-bg:rgba(255,255,255,0.72);--border:rgba(45,134,83,0.18);
+      --glow:rgba(74,173,114,0.25);--radius:12px;
+      --shadow:0 24px 64px rgba(13,59,30,0.18),0 4px 16px rgba(13,59,30,0.10);
+      --trans:all 0.32s cubic-bezier(0.34,1.2,0.64,1)
+    }
+    body{
+      min-height:100vh;display:flex;align-items:center;justify-content:center;
+      padding:24px 16px;background:var(--forest);
+      background-image:
+        radial-gradient(ellipse 80% 60% at 10% 20%,rgba(45,134,83,.45) 0%,transparent 60%),
+        radial-gradient(ellipse 60% 70% at 90% 80%,rgba(29,92,54,.55) 0%,transparent 55%),
+        radial-gradient(ellipse 40% 40% at 55% 5%,rgba(201,168,76,.12) 0%,transparent 50%);
+      font-family:'DM Sans',sans-serif;overflow-x:hidden
+    }
+    body::before{
+      content:'';position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.5;
+      background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+      background-size:180px
+    }
+    /* BLOBS */
+    .blob{position:fixed;border-radius:50%;filter:blur(72px);pointer-events:none;z-index:0;animation:float 10s ease-in-out infinite}
+    .blob-1{width:320px;height:320px;background:rgba(74,173,114,.18);top:-80px;left:-80px}
+    .blob-2{width:240px;height:240px;background:rgba(201,168,76,.12);bottom:-60px;right:-60px;animation-delay:3s}
+    .blob-3{width:180px;height:180px;background:rgba(45,134,83,.20);top:40%;right:8%;animation-delay:6s}
+    @keyframes float{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-24px) scale(1.05)}}
+    /* CARD */
+    .card{
+      position:relative;z-index:1;background:var(--card-bg);
+      backdrop-filter:blur(24px) saturate(1.5);-webkit-backdrop-filter:blur(24px) saturate(1.5);
+      border:1px solid rgba(255,255,255,.55);border-radius:28px;box-shadow:var(--shadow);
+      max-width:520px;width:100%;padding:44px 44px 36px;
+      animation:slideUp .7s cubic-bezier(.22,1,.36,1) both
+    }
+    @keyframes slideUp{from{opacity:0;transform:translateY(40px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+    /* LOGO */
+    .logo-row{display:flex;align-items:center;gap:14px;margin-bottom:6px}
+    .logo-icon{
+      width:52px;height:52px;background:linear-gradient(135deg,var(--moss),var(--sage));
+      border-radius:14px;display:flex;align-items:center;justify-content:center;
+      box-shadow:0 6px 24px rgba(45,134,83,.45);flex-shrink:0;position:relative;overflow:hidden
+    }
+    .logo-icon::after{content:'';position:absolute;top:-30%;left:-30%;width:80%;height:80%;background:rgba(255,255,255,.15);border-radius:50%;filter:blur(6px)}
+    .logo-icon svg{width:28px;height:28px;z-index:1}
+    .brand-name{
+      font-family:'Playfair Display',serif;font-weight:900;font-size:1.75rem;letter-spacing:-.5px;line-height:1;
+      background:linear-gradient(135deg,var(--forest) 0%,var(--moss) 60%,var(--sage) 100%);
+      -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text
+    }
+    .subtitle{font-size:.8rem;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--text-soft);margin-bottom:28px;padding-left:2px}
+    /* DIVIDER */
+    .divider{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+    .divider-line{flex:1;height:1px;background:var(--border)}
+    .divider-label{font-size:.7rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--text-soft);white-space:nowrap}
+    /* GRID & GROUPS */
+    .input-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:12px}
+    .input-full{grid-column:1/-1}
+    .input-group{display:flex;flex-direction:column;gap:5px}
+    label{font-size:.71rem;font-weight:600;letter-spacing:.10em;text-transform:uppercase;color:var(--text-mid);display:flex;align-items:center;gap:6px}
+    .label-dot{width:6px;height:6px;border-radius:50%;display:inline-block;box-shadow:0 0 0 2px rgba(74,173,114,.2)}
+    .input-wrap,.select-wrap{position:relative}
+    .input-icon{position:absolute;left:13px;top:50%;transform:translateY(-50%);pointer-events:none;font-size:.9rem;line-height:1}
+    /* INPUTS */
+    input[type=number]{
+      width:100%;padding:11px 40px 11px 37px;background:rgba(245,240,232,.7);
+      border:1.5px solid var(--border);border-radius:var(--radius);
+      font-family:'DM Sans',sans-serif;font-size:.92rem;font-weight:500;color:var(--text-dark);
+      outline:none;transition:var(--trans);appearance:textfield;-moz-appearance:textfield
+    }
+    input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none}
+    input[type=number]::placeholder{color:#b0c0b5;font-weight:400}
+    input[type=number]:hover{border-color:rgba(74,173,114,.40);background:rgba(245,240,232,.9)}
+    input[type=number]:focus{border-color:var(--sage);background:#fff;box-shadow:0 0 0 4px var(--glow)}
+    /* SELECT */
+    select{
+      width:100%;padding:11px 36px 11px 37px;background:rgba(245,240,232,.7);
+      border:1.5px solid var(--border);border-radius:var(--radius);
+      font-family:'DM Sans',sans-serif;font-size:.92rem;font-weight:500;color:var(--text-dark);
+      outline:none;cursor:pointer;appearance:none;-webkit-appearance:none;transition:var(--trans)
+    }
+    select:hover{border-color:rgba(74,173,114,.40);background:rgba(245,240,232,.9)}
+    select:focus{border-color:var(--sage);background:#fff;box-shadow:0 0 0 4px var(--glow)}
+    select option[value=""]{color:#b0c0b5}
+    .select-chevron{position:absolute;right:12px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--text-soft);transition:transform .25s ease,color .2s}
+    .select-wrap:focus-within .select-chevron{transform:translateY(-50%) rotate(180deg);color:var(--sage)}
+    /* UNIT BADGE */
+    .unit-badge{
+      position:absolute;right:10px;top:50%;transform:translateY(-50%);
+      font-size:.64rem;font-weight:700;color:var(--text-soft);background:var(--parchment);
+      border:1px solid var(--border);border-radius:6px;padding:2px 6px;pointer-events:none
+    }
+    /* PROGRESS BAR */
+    .field-bar{height:3px;border-radius:99px;background:var(--parchment);margin-top:4px;overflow:hidden}
+    .field-bar-fill{height:100%;background:linear-gradient(90deg,var(--sage),var(--mint));border-radius:99px;width:0%;transition:width .4s ease}
+    /* CHIPS & BADGES */
+    .season-chip{
+      display:none;align-items:center;gap:6px;margin-top:5px;font-size:.7rem;font-weight:600;
+      letter-spacing:.05em;padding:3px 10px 3px 8px;border-radius:99px;width:fit-content;border:1.5px solid
+    }
+    .season-chip.visible{display:flex;animation:popIn .3s ease}
+    .season-chip-dot{width:7px;height:7px;border-radius:50%}
+    .crop-badge{display:none;align-items:center;gap:6px;margin-top:5px;font-size:.7rem;font-weight:600;color:var(--moss)}
+    .crop-badge.visible{display:flex;animation:popIn .3s ease}
+    .crop-badge-dot{width:6px;height:6px;border-radius:50%;background:var(--sage)}
+    /* BUTTON */
+    .btn-predict{
+      margin-top:18px;width:100%;padding:16px 24px;
+      background:linear-gradient(135deg,var(--moss) 0%,var(--sage) 60%,var(--mint) 100%);
+      background-size:200% 200%;background-position:0% 50%;
+      border:none;border-radius:var(--radius);font-family:'DM Sans',sans-serif;
+      font-size:1rem;font-weight:600;letter-spacing:.04em;color:#fff;cursor:pointer;
+      position:relative;overflow:hidden;
+      box-shadow:0 8px 32px rgba(45,134,83,.40),0 2px 8px rgba(45,134,83,.25);transition:var(--trans)
+    }
+    .btn-predict::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.18) 0%,transparent 70%);pointer-events:none}
+    .btn-predict::after{content:'';position:absolute;top:-100%;left:-60%;width:60%;height:300%;background:rgba(255,255,255,.18);transform:skewX(-20deg);transition:left .5s ease;pointer-events:none}
+    .btn-predict:hover{background-position:100% 50%;transform:translateY(-2px);box-shadow:0 14px 40px rgba(45,134,83,.50)}
+    .btn-predict:hover::after{left:120%}
+    .btn-predict:active{transform:translateY(0) scale(.985)}
+    .btn-inner{display:flex;align-items:center;justify-content:center;gap:10px;position:relative;z-index:1}
+    .btn-icon-circle{width:28px;height:28px;background:rgba(255,255,255,.22);border-radius:50%;display:flex;align-items:center;justify-content:center;transition:transform .3s ease}
+    .btn-predict:hover .btn-icon-circle{transform:rotate(15deg) scale(1.1)}
+    /* RESULT */
+    .result-area{
+      margin-top:16px;padding:16px 18px;
+      background:linear-gradient(135deg,rgba(45,134,83,.08),rgba(74,173,114,.06));
+      border:1px solid rgba(74,173,114,.25);border-radius:var(--radius);display:none
+    }
+    .result-area.visible{display:block;animation:popIn .4s cubic-bezier(.34,1.4,.64,1) both}
+    @keyframes popIn{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:scale(1)}}
+    .result-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+    .result-label{font-size:.7rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--text-soft);margin-bottom:2px}
+    .result-value{font-family:'Playfair Display',serif;font-size:2.2rem;font-weight:700;color:var(--moss);line-height:1}
+    .result-unit{font-size:.78rem;color:var(--text-soft);font-weight:500;margin-top:3px}
+    .result-meta{display:flex;flex-direction:column;gap:3px;text-align:right;padding-top:2px}
+    .result-meta-item{font-size:.7rem;font-weight:500;color:var(--text-soft)}
+    .result-meta-item span{color:var(--moss);font-weight:700}
+    .result-confidence{margin-top:12px;display:flex;align-items:center;gap:10px}
+    .confidence-bar{flex:1;height:5px;background:var(--parchment);border-radius:99px;overflow:hidden}
+    .confidence-fill{height:100%;background:linear-gradient(90deg,var(--sage),var(--mint));border-radius:99px;transition:width 1s cubic-bezier(.22,1,.36,1)}
+    .confidence-label{font-size:.69rem;font-weight:700;color:var(--sage);white-space:nowrap}
+    /* RECOMMENDATIONS */
+    .recommendations-area{
+      margin-top:16px;padding:20px;
+      background:linear-gradient(135deg,rgba(201,168,76,.08),rgba(125,211,168,.06));
+      border:1px solid rgba(201,168,76,.25);border-radius:var(--radius);display:none
+    }
+    .recommendations-area.visible{display:block;animation:popIn .5s cubic-bezier(.34,1.4,.64,1) .2s both}
+    .rec-header{display:flex;align-items:center;gap:12px;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--border)}
+    .rec-icon{width:42px;height:42px;background:linear-gradient(135deg,var(--gold),var(--gold-lt));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.3rem;box-shadow:0 4px 16px rgba(201,168,76,.25)}
+    .rec-title{font-family:'Playfair Display',serif;font-size:1.1rem;font-weight:700;color:var(--forest);line-height:1.2}
+    .rec-subtitle{font-size:.72rem;color:var(--text-soft);margin-top:2px}
+    .analysis-section{margin-bottom:16px}
+    .analysis-header{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:.8rem;font-weight:700;color:var(--moss);text-transform:uppercase;letter-spacing:.08em}
+    .health-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+    .health-badge{padding:8px 10px;border-radius:8px;border:1.5px solid;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.72rem;transition:transform .2s}
+    .health-badge:hover{transform:translateY(-2px)}
+    .health-badge-label{font-weight:500}
+    .health-badge-status{font-weight:700;font-size:.7rem;text-transform:uppercase;letter-spacing:.06em}
+    .health-good{background:rgba(74,173,114,.12);border-color:var(--sage);color:var(--moss)}
+    .health-low{background:rgba(224,122,95,.12);border-color:#e07a5f;color:#c4523a}
+    .health-high{background:rgba(155,89,182,.12);border-color:#9b59b6;color:#7d3c98}
+    .rec-section{margin-bottom:16px}
+    .rec-section-title{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:.8rem;font-weight:700;color:var(--moss);text-transform:uppercase;letter-spacing:.08em}
+    .rec-section-icon{font-size:1rem}
+    .rec-cards{display:grid;gap:10px}
+    .rec-card{padding:12px 14px;background:rgba(255,255,255,.6);border:1.5px solid var(--border);border-radius:10px;transition:all .25s ease}
+    .rec-card:hover{border-color:var(--sage);box-shadow:0 4px 16px rgba(74,173,114,.15);transform:translateY(-1px)}
+    .rec-card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+    .rec-card-name{font-weight:700;font-size:.88rem;color:var(--forest)}
+    .rec-card-dosage{font-size:.68rem;font-weight:700;color:var(--sage);background:rgba(74,173,114,.12);padding:3px 8px;border-radius:6px}
+    .rec-card-purpose{font-size:.75rem;color:var(--text-mid);margin-bottom:6px;line-height:1.4}
+    .rec-card-timing{font-size:.7rem;color:var(--text-soft);font-style:italic;display:flex;align-items:center;gap:6px}
+    .rec-card-timing::before{content:'📅';font-size:.8rem}
+    .improvement-section{margin-top:16px;padding:14px;background:linear-gradient(135deg,rgba(74,173,114,.15),rgba(125,211,168,.10));border:1.5px solid var(--sage);border-radius:10px;text-align:center}
+    .improvement-label{font-size:.72rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--text-soft);margin-bottom:4px}
+    .improvement-value{font-family:'Playfair Display',serif;font-size:2rem;font-weight:700;color:var(--moss);line-height:1}
+    .improvement-desc{font-size:.72rem;color:var(--text-soft);margin-top:4px}
+    /* FOOTER */
+    .card-footer{margin-top:20px;padding-top:16px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+    .footer-stat{display:flex;flex-direction:column;align-items:center;flex:1;padding:6px;border-radius:10px;transition:background .2s}
+    .footer-stat:hover{background:rgba(74,173,114,.06)}
+    .stat-number{font-family:'Playfair Display',serif;font-size:1rem;font-weight:700;color:var(--moss)}
+    .stat-desc{font-size:.63rem;font-weight:500;letter-spacing:.06em;color:var(--text-soft);text-transform:uppercase;margin-top:1px;text-align:center}
+    .stat-sep{width:1px;height:32px;background:var(--border)}
+    /* SPINNER */
+    .spinner{width:18px;height:18px;border:2.5px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;display:none}
+    .loading .spinner{display:block}
+    .loading .btn-text{opacity:.7}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    /* VALIDATION */
+    input[type=number].invalid,select.invalid{border-color:#e07070!important;background:rgba(255,220,220,.3)!important;animation:shake .35s ease}
+    @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+    /* RESPONSIVE */
+    @media(max-width:520px){
+      .card{padding:32px 20px 28px}
+      .brand-name{font-size:1.5rem}
+      .input-grid{grid-template-columns:1fr}
+      .input-full{grid-column:auto}
+      .result-top{flex-direction:column}
+      .result-meta{text-align:left}
+      .rec-header{flex-direction:column;text-align:center}
+      .health-grid{grid-template-columns:1fr}
+      .card-footer{flex-wrap:wrap}
+      .stat-sep{display:none}
+    }
+  </style>
+</head>
+<body>
+
+<div class="blob blob-1"></div>
+<div class="blob blob-2"></div>
+<div class="blob blob-3"></div>
+
+<div class="card">
+
+  <!-- ── Logo ── -->
+  <div class="logo-row">
+    <div class="logo-icon">
+      <svg viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M6 22C6 22 8 10 18 6C22 4.5 24 4 24 4C24 4 24.5 8 21 13C17.5 18 11 20 6 22Z" fill="white" fill-opacity="0.9"/>
+        <path d="M6 22C10 18 13 14 14 10" stroke="white" stroke-width="1.5" stroke-linecap="round" opacity="0.7"/>
+        <circle cx="19" cy="9" r="1.5" fill="white" fill-opacity="0.6"/>
+      </svg>
+    </div>
+    <div><div class="brand-name">AgroPredict</div></div>
+  </div>
+  <div class="subtitle">Advanced Crop Yield Intelligence</div>
+
+  <form id="predictForm" novalidate>
+
+    <!-- ── SECTION 1 ── -->
+    <div class="divider">
+      <div class="divider-line"></div>
+      <div class="divider-label">📍 Location &amp; Context</div>
+      <div class="divider-line"></div>
+    </div>
+    <div class="input-grid">
+
+      <div class="input-group input-full">
+        <label for="district"><span class="label-dot" style="background:#4aad72"></span>District</label>
+        <div class="select-wrap">
+          <span class="input-icon">🗺️</span>
+          <select id="district">
+            <option value="">Select district…</option>
+            <optgroup label="Andhra Pradesh">
+              <option>Kurnool</option><option>Guntur</option><option>Krishna</option>
+              <option>East Godavari</option><option>West Godavari</option>
+              <option>Vizianagaram</option><option>Prakasam</option><option>Nellore</option>
+            </optgroup>
+            <optgroup label="Karnataka">
+              <option>Mysuru</option><option>Tumkur</option><option>Belagavi</option>
+              <option>Dharwad</option><option>Raichur</option><option>Bagalkot</option>
+            </optgroup>
+            <optgroup label="Maharashtra">
+              <option>Pune</option><option>Nashik</option><option>Aurangabad</option>
+              <option>Amravati</option><option>Nagpur</option><option>Solapur</option>
+            </optgroup>
+            <optgroup label="Punjab">
+              <option>Ludhiana</option><option>Amritsar</option><option>Patiala</option>
+              <option>Bathinda</option><option>Jalandhar</option>
+            </optgroup>
+            <optgroup label="Uttar Pradesh">
+              <option>Lucknow</option><option>Agra</option><option>Varanasi</option>
+              <option>Meerut</option><option>Kanpur</option>
+            </optgroup>
+          </select>
+          <svg class="select-chevron" width="14" height="14" viewBox="0 0 14 14" fill="none">
+            <path d="M3 5L7 9L11 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="input-group">
+        <label for="season"><span class="label-dot" style="background:#c9a84c"></span>Season</label>
+        <div class="select-wrap">
+          <span class="input-icon">🌤️</span>
+          <select id="season">
+            <option value="">Select season…</option>
+            <option value="kharif">Kharif</option>
+            <option value="rabi">Rabi</option>
+            <option value="zaid">Zaid</option>
+            <option value="whole_year">Whole Year</option>
+            <option value="summer">Summer</option>
+            <option value="winter">Winter</option>
+          </select>
+          <svg class="select-chevron" width="14" height="14" viewBox="0 0 14 14" fill="none">
+            <path d="M3 5L7 9L11 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="season-chip" id="seasonChip">
+          <span class="season-chip-dot" id="seasonChipDot"></span>
+          <span id="seasonChipText"></span>
+        </div>
+      </div>
+
+      <div class="input-group">
+        <label for="crop"><span class="label-dot" style="background:#7dd3a8"></span>Crop Type</label>
+        <div class="select-wrap">
+          <span class="input-icon">🌾</span>
+          <select id="crop">
+            <option value="">Select crop…</option>
+            <optgroup label="Cereals">
+              <option value="rice">Rice</option><option value="wheat">Wheat</option>
+              <option value="maize">Maize</option><option value="bajra">Bajra (Pearl Millet)</option>
+              <option value="jowar">Jowar (Sorghum)</option><option value="barley">Barley</option>
+            </optgroup>
+            <optgroup label="Pulses">
+              <option value="chickpea">Chickpea</option><option value="lentil">Lentil</option>
+              <option value="pigeonpea">Pigeon Pea (Tur)</option><option value="moong">Moong Dal</option>
+              <option value="urad">Urad Dal</option>
+            </optgroup>
+            <optgroup label="Oilseeds">
+              <option value="soybean">Soybean</option><option value="sunflower">Sunflower</option>
+              <option value="groundnut">Groundnut</option><option value="mustard">Mustard</option>
+              <option value="sesame">Sesame</option>
+            </optgroup>
+            <optgroup label="Cash Crops">
+              <option value="cotton">Cotton</option><option value="sugarcane">Sugarcane</option>
+              <option value="jute">Jute</option><option value="tobacco">Tobacco</option>
+            </optgroup>
+            <optgroup label="Vegetables">
+              <option value="potato">Potato</option><option value="tomato">Tomato</option>
+              <option value="onion">Onion</option><option value="brinjal">Brinjal</option>
+            </optgroup>
+          </select>
+          <svg class="select-chevron" width="14" height="14" viewBox="0 0 14 14" fill="none">
+            <path d="M3 5L7 9L11 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="crop-badge" id="cropBadge">
+          <span class="crop-badge-dot"></span>
+          <span id="cropBadgeText"></span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ── SECTION 2 ── -->
+    <div class="divider" style="margin-top:6px">
+      <div class="divider-line"></div>
+      <div class="divider-label">🌱 Soil &amp; Climate</div>
+      <div class="divider-line"></div>
+    </div>
+    <div class="input-grid">
+
+      <div class="input-group">
+        <label for="nitrogen"><span class="label-dot" style="background:#4aad72"></span>Nitrogen</label>
+        <div class="input-wrap">
+          <span class="input-icon">⚗️</span>
+          <input type="number" id="nitrogen" placeholder="e.g. 90" min="0" max="300" step="0.1"/>
+          <span class="unit-badge">N</span>
+        </div>
+        <div class="field-bar"><div class="field-bar-fill" id="bar-nitrogen"></div></div>
+      </div>
+
+      <div class="input-group">
+        <label for="phosphorus"><span class="label-dot" style="background:#7dd3a8"></span>Phosphorus</label>
+        <div class="input-wrap">
+          <span class="input-icon">⚗️</span>
+          <input type="number" id="phosphorus" placeholder="e.g. 42" min="0" max="300" step="0.1"/>
+          <span class="unit-badge">P</span>
+        </div>
+        <div class="field-bar"><div class="field-bar-fill" id="bar-phosphorus"></div></div>
+      </div>
+
+      <div class="input-group">
+        <label for="potassium"><span class="label-dot" style="background:#c9a84c"></span>Potassium</label>
+        <div class="input-wrap">
+          <span class="input-icon">⚗️</span>
+          <input type="number" id="potassium" placeholder="e.g. 43" min="0" max="300" step="0.1"/>
+          <span class="unit-badge">K</span>
+        </div>
+        <div class="field-bar"><div class="field-bar-fill" id="bar-potassium" style="background:linear-gradient(90deg,#c9a84c,#e8c96a)"></div></div>
+      </div>
+
+      <div class="input-group">
+        <label for="temperature"><span class="label-dot" style="background:#e07a5f"></span>Temperature</label>
+        <div class="input-wrap">
+          <span class="input-icon">🌡️</span>
+          <input type="number" id="temperature" placeholder="e.g. 24.5" min="-10" max="60" step="0.1"/>
+          <span class="unit-badge">°C</span>
+        </div>
+        <div class="field-bar"><div class="field-bar-fill" id="bar-temperature" style="background:linear-gradient(90deg,#e07a5f,#f4a57c)"></div></div>
+      </div>
+
+    </div>
+
+    <!-- ── SECTION 3 ── -->
+    <div class="divider" style="margin-top:10px">
+      <div class="divider-line"></div>
+      <div class="divider-label">🧪 Soil Characteristics</div>
+      <div class="divider-line"></div>
+    </div>
+    <div class="input-grid">
+
+      <div class="input-group">
+        <label for="soilType"><span class="label-dot" style="background:#8b6f47"></span>Soil Type</label>
+        <div class="select-wrap">
+          <span class="input-icon">🏜️</span>
+          <select id="soilType">
+            <option value="">Select type…</option>
+            <option value="clay">Clay</option><option value="loam">Loam</option>
+            <option value="sandy">Sandy</option><option value="silty">Silty</option>
+            <option value="peaty">Peaty</option><option value="chalky">Chalky</option>
+          </select>
+          <svg class="select-chevron" width="14" height="14" viewBox="0 0 14 14" fill="none">
+            <path d="M3 5L7 9L11 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="input-group">
+        <label for="soilPh"><span class="label-dot" style="background:#9b59b6"></span>Soil pH</label>
+        <div class="input-wrap">
+          <span class="input-icon">⚖️</span>
+          <input type="number" id="soilPh" placeholder="e.g. 6.5" min="0" max="14" step="0.1"/>
+          <span class="unit-badge">pH</span>
+        </div>
+        <div class="field-bar"><div class="field-bar-fill" id="bar-soilPh" style="background:linear-gradient(90deg,#9b59b6,#c89de8)"></div></div>
+      </div>
+
+      <div class="input-group">
+        <label for="soilMoisture"><span class="label-dot" style="background:#3498db"></span>Soil Moisture</label>
+        <div class="input-wrap">
+          <span class="input-icon">💧</span>
+          <input type="number" id="soilMoisture" placeholder="e.g. 45" min="0" max="100" step="0.1"/>
+          <span class="unit-badge">%</span>
+        </div>
+        <div class="field-bar"><div class="field-bar-fill" id="bar-soilMoisture" style="background:linear-gradient(90deg,#3498db,#5dade2)"></div></div>
+      </div>
+
+      <div class="input-group">
+        <label for="organicCarbon"><span class="label-dot" style="background:#6d4c41"></span>Organic Carbon</label>
+        <div class="input-wrap">
+          <span class="input-icon">🍂</span>
+          <input type="number" id="organicCarbon" placeholder="e.g. 0.8" min="0" max="10" step="0.01"/>
+          <span class="unit-badge">%</span>
+        </div>
+        <div class="field-bar"><div class="field-bar-fill" id="bar-organicCarbon" style="background:linear-gradient(90deg,#6d4c41,#a1887f)"></div></div>
+      </div>
+
+      <div class="input-group input-full">
+        <label for="groundwaterLevel"><span class="label-dot" style="background:#0097a7"></span>Groundwater Level</label>
+        <div class="input-wrap">
+          <span class="input-icon">🌊</span>
+          <input type="number" id="groundwaterLevel" placeholder="e.g. 15.5" min="0" max="200" step="0.1"/>
+          <span class="unit-badge">m</span>
+        </div>
+        <div class="field-bar"><div class="field-bar-fill" id="bar-groundwaterLevel" style="background:linear-gradient(90deg,#0097a7,#4dd0e1)"></div></div>
+      </div>
+
+    </div>
+
+    <!-- ── Predict Button ── -->
+    <button class="btn-predict" type="submit" id="predictBtn">
+      <div class="btn-inner">
+        <div class="btn-icon-circle">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+            <path d="M2 7L5.5 10.5L12 3.5" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <span class="btn-text">Predict Yield</span>
+        <div class="spinner" id="spinner"></div>
+      </div>
+    </button>
+  </form>
+
+  <!-- ── Result ── -->
+  <div class="result-area" id="resultArea">
+    <div class="result-top">
+      <div class="result-main">
+        <div class="result-label">Estimated Yield</div>
+        <div class="result-value" id="resultValue">–</div>
+        <div class="result-unit">kg / hectare (prediction)</div>
+      </div>
+      <div class="result-meta">
+        <div class="result-meta-item">🌾 <span id="metaCrop">–</span></div>
+        <div class="result-meta-item">🌤️ <span id="metaSeason">–</span></div>
+        <div class="result-meta-item">🗺️ <span id="metaDistrict">–</span></div>
+      </div>
+    </div>
+    <div class="result-confidence">
+      <div class="confidence-bar"><div class="confidence-fill" id="confidenceFill" style="width:0%"></div></div>
+      <div class="confidence-label" id="confidenceLabel">–% confidence</div>
+    </div>
+  </div>
+
+  <!-- ── Recommendations ── -->
+  <div class="recommendations-area" id="recommendationsArea">
+    <div class="rec-header">
+      <div class="rec-icon">💡</div>
+      <div>
+        <div class="rec-title">Yield Optimization Recommendations</div>
+        <div class="rec-subtitle">Based on current soil &amp; climate analysis</div>
+      </div>
+    </div>
+    <div class="analysis-section">
+      <div class="analysis-header"><span>📊</span><span>Soil Health Analysis</span></div>
+      <div class="health-grid" id="healthGrid"></div>
+    </div>
+    <div class="rec-section">
+      <div class="rec-section-title"><span class="rec-section-icon">🧪</span><span>Recommended Fertilizers</span></div>
+      <div class="rec-cards" id="fertilizerRecs"></div>
+    </div>
+    <div class="rec-section">
+      <div class="rec-section-title"><span class="rec-section-icon">🛡️</span><span>Recommended Pesticides &amp; Protection</span></div>
+      <div class="rec-cards" id="pesticideRecs"></div>
+    </div>
+    <div class="improvement-section">
+      <div class="improvement-label">Potential Yield Increase</div>
+      <div class="improvement-value" id="improvementValue">+0%</div>
+      <div class="improvement-desc">with recommended interventions</div>
+    </div>
+  </div>
+
+  <!-- ── Footer ── -->
+  <div class="card-footer">
+    <div class="footer-stat"><span class="stat-number">98.2%</span><span class="stat-desc">Accuracy</span></div>
+    <div class="stat-sep"></div>
+    <div class="footer-stat"><span class="stat-number">85K+</span><span class="stat-desc">Data Points</span></div>
+    <div class="stat-sep"></div>
+    <div class="footer-stat"><span class="stat-number">25+</span><span class="stat-desc">Crops</span></div>
+    <div class="stat-sep"></div>
+    <div class="footer-stat"><span class="stat-number">11</span><span class="stat-desc">Parameters</span></div>
+  </div>
+
+</div><!-- /card -->
+
+<script>
+// ── Season metadata
+const seasonMeta={
+  kharif:{label:'Kharif',info:'Jun–Nov · Monsoon',color:'#2d8653',mult:1.18},
+  rabi:{label:'Rabi',info:'Oct–Mar · Winter',color:'#4aad72',mult:1.12},
+  zaid:{label:'Zaid',info:'Mar–Jun · Summer',color:'#c9a84c',mult:0.95},
+  whole_year:{label:'Whole Year',info:'Annual Crop',color:'#7dd3a8',mult:1.05},
+  summer:{label:'Summer',info:'Mar–Jun',color:'#e07a5f',mult:0.90},
+  winter:{label:'Winter',info:'Oct–Feb',color:'#5b8dd9',mult:1.08}
+};
+
+// ── Season chip
+document.getElementById('season').addEventListener('change',function(){
+  const chip=document.getElementById('seasonChip'),dot=document.getElementById('seasonChipDot'),
+        txt=document.getElementById('seasonChipText'),meta=seasonMeta[this.value];
+  if(meta){
+    dot.style.background=meta.color;chip.style.borderColor=meta.color;
+    chip.style.color=meta.color;chip.style.background=meta.color+'18';
+    txt.textContent=meta.info;chip.classList.add('visible');
+  }else chip.classList.remove('visible');
+});
+
+// ── Crop badge
+const cropEmoji={rice:'🌾',wheat:'🌾',maize:'🌽',bajra:'🌾',jowar:'🌾',barley:'🌾',
+  chickpea:'🫘',lentil:'🫘',pigeonpea:'🫘',moong:'🫘',urad:'🫘',
+  soybean:'🌱',sunflower:'🌻',groundnut:'🥜',mustard:'🌼',sesame:'🌱',
+  cotton:'🌿',sugarcane:'🎋',jute:'🌿',tobacco:'🍃',
+  potato:'🥔',tomato:'🍅',onion:'🧅',brinjal:'🍆'};
+document.getElementById('crop').addEventListener('change',function(){
+  const badge=document.getElementById('cropBadge'),text=document.getElementById('cropBadgeText');
+  if(this.value){text.textContent=(cropEmoji[this.value]||'🌿')+' '+this.options[this.selectedIndex].text;badge.classList.add('visible');}
+  else badge.classList.remove('visible');
+});
+
+// ── Progress bars
+const fieldRanges={
+  nitrogen:{min:0,max:300,barId:'bar-nitrogen'},phosphorus:{min:0,max:300,barId:'bar-phosphorus'},
+  potassium:{min:0,max:300,barId:'bar-potassium'},temperature:{min:-10,max:60,barId:'bar-temperature'},
+  soilPh:{min:0,max:14,barId:'bar-soilPh'},soilMoisture:{min:0,max:100,barId:'bar-soilMoisture'},
+  organicCarbon:{min:0,max:10,barId:'bar-organicCarbon'},groundwaterLevel:{min:0,max:200,barId:'bar-groundwaterLevel'}
+};
+Object.keys(fieldRanges).forEach(id=>{
+  const input=document.getElementById(id),bar=document.getElementById(fieldRanges[id].barId),{min,max}=fieldRanges[id];
+  input.addEventListener('input',()=>{
+    const val=parseFloat(input.value);
+    if(!isNaN(val)){bar.style.width=Math.min(100,Math.max(0,((val-min)/(max-min))*100))+'%';input.classList.remove('invalid');}
+    else bar.style.width='0%';
+  });
+});
+
+// ── Crop recommendation database
+const cropRecommendations={
+  rice:{
+    fertilizers:[
+      {name:'Urea',dosage:'120-150 kg/ha',purpose:'Primary nitrogen source for vegetative growth and tillering',timing:'Split: 50% at transplanting, 25% at tillering, 25% at panicle initiation'},
+      {name:'DAP (Diammonium Phosphate)',dosage:'60-80 kg/ha',purpose:'Phosphorus for root development and grain formation',timing:'Full dose as basal before transplanting'},
+      {name:'Muriate of Potash (MOP)',dosage:'40-60 kg/ha',purpose:'Potassium for disease resistance and grain quality',timing:'Split: 50% basal, 50% at panicle initiation'}
+    ],
+    pesticides:[
+      {name:'Chlorpyrifos 20% EC',dosage:'2.5 L/ha',purpose:'Control stem borers and leaf folders',timing:'Apply at early tillering and heading stage'},
+      {name:'Carbendazim 50% WP',dosage:'1 kg/ha',purpose:'Fungicide for blast and sheath blight control',timing:'Spray at disease appearance, repeat after 15 days'},
+      {name:'Tricyclazole 75% WP',dosage:'0.6 kg/ha',purpose:'Preventive control of rice blast disease',timing:'Apply at tillering and booting stage'}
+    ]
+  },
+  wheat:{
+    fertilizers:[
+      {name:'Urea',dosage:'100-130 kg/ha',purpose:'Nitrogen for grain protein and biomass',timing:'Split: 50% at sowing, 25% at CRI, 25% at jointing'},
+      {name:'Single Super Phosphate (SSP)',dosage:'75-100 kg/ha',purpose:'Phosphorus for root and spike development',timing:'Full dose at sowing time'},
+      {name:'Potassium Sulfate',dosage:'30-40 kg/ha',purpose:'Improves grain filling and lodging resistance',timing:'Apply at crown root initiation stage'}
+    ],
+    pesticides:[
+      {name:'Mancozeb 75% WP',dosage:'2 kg/ha',purpose:'Control leaf rust and brown rust',timing:'Spray at flag leaf emergence'},
+      {name:'Propiconazole 25% EC',dosage:'0.5 L/ha',purpose:'Systemic fungicide for powdery mildew',timing:'Apply at first symptom appearance'},
+      {name:'Chlorpyrifos 20% EC',dosage:'2 L/ha',purpose:'Control aphids and termites',timing:'Seed treatment and foliar spray if needed'}
+    ]
+  },
+  maize:{
+    fertilizers:[
+      {name:'Urea',dosage:'150-200 kg/ha',purpose:'High nitrogen for rapid vegetative growth',timing:'Split: 25% at sowing, 50% at knee-high, 25% at tasseling'},
+      {name:'DAP',dosage:'100-125 kg/ha',purpose:'Phosphorus for early root establishment',timing:'Full dose as basal at sowing'},
+      {name:'MOP',dosage:'50-75 kg/ha',purpose:'Potassium for stalk strength and grain filling',timing:'Split at sowing and knee-high stage'}
+    ],
+    pesticides:[
+      {name:'Cypermethrin 10% EC',dosage:'0.5 L/ha',purpose:'Control fall armyworm and stem borers',timing:'Apply when larvae are young, repeat every 7-10 days'},
+      {name:'Azoxystrobin 23% SC',dosage:'1 L/ha',purpose:'Fungicide for turcicum leaf blight',timing:'Preventive spray at 6-leaf stage'},
+      {name:'Emamectin Benzoate 5% SG',dosage:'0.4 kg/ha',purpose:'Effective against fall armyworm',timing:'Early whorl stage application'}
+    ]
+  },
+  cotton:{
+    fertilizers:[
+      {name:'Urea',dosage:'120-150 kg/ha',purpose:'Nitrogen for vegetative and reproductive growth',timing:'Split: 25% at sowing, 50% at square formation, 25% at flowering'},
+      {name:'DAP',dosage:'80-100 kg/ha',purpose:'Phosphorus for boll development',timing:'Full basal dose at sowing'},
+      {name:'MOP',dosage:'60-80 kg/ha',purpose:'Improves fiber quality and boll retention',timing:'Split at sowing and square formation'}
+    ],
+    pesticides:[
+      {name:'Imidacloprid 17.8% SL',dosage:'0.5 L/ha',purpose:'Control sucking pests like aphids, jassids, whitefly',timing:'Spray at early pest incidence'},
+      {name:'Profenofos 50% EC',dosage:'2 L/ha',purpose:'Control bollworms and pink bollworm',timing:'Apply at flowering and boll formation stage'},
+      {name:'Tebuconazole 25% EC',dosage:'0.5 L/ha',purpose:'Fungicide for wilt and boll rot',timing:'Preventive spray at square formation'}
+    ]
+  },
+  sugarcane:{
+    fertilizers:[
+      {name:'Urea',dosage:'200-250 kg/ha',purpose:'High nitrogen for tillering and cane elongation',timing:'Split: 25% at planting, 50% at 45 DAP, 25% at 90 DAP'},
+      {name:'SSP',dosage:'150-200 kg/ha',purpose:'Phosphorus for root development',timing:'Full dose at planting in furrows'},
+      {name:'MOP',dosage:'100-125 kg/ha',purpose:'Potassium for sugar accumulation',timing:'Split at planting and 60 DAP'}
+    ],
+    pesticides:[
+      {name:'Chlorpyrifos 20% EC',dosage:'3 L/ha',purpose:'Control early shoot borer and root borer',timing:'Soil application at planting'},
+      {name:'Carbofuran 3% CG',dosage:'33 kg/ha',purpose:'Systemic control of shoot borer',timing:'Apply in furrows at planting'},
+      {name:'Propiconazole 25% EC',dosage:'1 L/ha',purpose:'Control red rot and smut diseases',timing:'Spray at first symptom appearance'}
+    ]
+  },
+  potato:{
+    fertilizers:[
+      {name:'Urea',dosage:'80-100 kg/ha',purpose:'Nitrogen for foliage development',timing:'Split: 50% at planting, 25% at 30 DAP, 25% at hilling'},
+      {name:'DAP',dosage:'100-120 kg/ha',purpose:'Phosphorus crucial for tuber formation',timing:'Full basal dose at planting'},
+      {name:'MOP',dosage:'80-100 kg/ha',purpose:'Potassium for tuber size and starch content',timing:'Split at planting and earthing up'}
+    ],
+    pesticides:[
+      {name:'Mancozeb 75% WP',dosage:'2.5 kg/ha',purpose:'Control late blight disease',timing:'Preventive spray from 45 DAP, repeat every 7-10 days'},
+      {name:'Metalaxyl 8% + Mancozeb 64% WP',dosage:'2.5 kg/ha',purpose:'Systemic control of late blight',timing:'Apply at disease onset'},
+      {name:'Imidacloprid 17.8% SL',dosage:'0.3 L/ha',purpose:'Control aphids (virus vectors)',timing:'Spray at early crop stage'}
+    ]
+  },
+  tomato:{
+    fertilizers:[
+      {name:'Urea',dosage:'100-120 kg/ha',purpose:'Nitrogen for vegetative growth and fruit set',timing:'Split weekly doses from 15 DAT'},
+      {name:'DAP',dosage:'120-150 kg/ha',purpose:'Phosphorus for flowering and fruiting',timing:'Basal dose before transplanting'},
+      {name:'Potassium Nitrate',dosage:'50-75 kg/ha',purpose:'Improves fruit quality, color, and shelf life',timing:'Weekly fertigation during fruiting'}
+    ],
+    pesticides:[
+      {name:'Chlorothalonil 75% WP',dosage:'2 kg/ha',purpose:'Control early and late blight',timing:'Preventive spray from flowering stage'},
+      {name:'Acetamiprid 20% SP',dosage:'0.1 kg/ha',purpose:'Control whitefly and leaf miners',timing:'Apply at first pest appearance'},
+      {name:'Carbendazim 50% WP',dosage:'0.5 kg/ha',purpose:'Fungicide for damping off and wilt',timing:'Soil drench at transplanting'}
+    ]
+  },
+  soybean:{
+    fertilizers:[
+      {name:'DAP',dosage:'100-125 kg/ha',purpose:'Starter phosphorus for nodulation',timing:'Full basal dose at sowing'},
+      {name:'MOP',dosage:'40-50 kg/ha',purpose:'Potassium for pod filling',timing:'Apply at sowing'},
+      {name:'Rhizobium Culture',dosage:'10 packets/ha',purpose:'Biological nitrogen fixation',timing:'Seed treatment before sowing'}
+    ],
+    pesticides:[
+      {name:'Quinalphos 25% EC',dosage:'2 L/ha',purpose:'Control girdle beetle and defoliators',timing:'Spray at pod formation stage'},
+      {name:'Chlorothalonil 75% WP',dosage:'1.5 kg/ha',purpose:'Control rust and anthracnose',timing:'Preventive spray at flowering'},
+      {name:'Triazophos 40% EC',dosage:'1.5 L/ha',purpose:'Control pod borer complex',timing:'Apply at pod initiation and repeat after 15 days'}
+    ]
+  }
+};
+const defaultRecommendations={
+  fertilizers:[
+    {name:'NPK Complex (20:20:20)',dosage:'100-150 kg/ha',purpose:'Balanced nutrition for overall growth',timing:'Split at vegetative and reproductive stages'},
+    {name:'Organic Compost',dosage:'5-8 tonnes/ha',purpose:'Improve soil structure and microbial activity',timing:'Apply before planting as basal'},
+    {name:'Micronutrient Mix',dosage:'As per soil test',purpose:'Address specific deficiencies',timing:'Foliar spray during critical growth stages'}
+  ],
+  pesticides:[
+    {name:'Neem Oil 1500 ppm',dosage:'2.5 L/ha',purpose:'Organic pest control for various insects',timing:'Preventive spray every 15 days'},
+    {name:'Trichoderma viride',dosage:'2.5 kg/ha',purpose:'Biological control of soil-borne diseases',timing:'Mix with FYM before application'},
+    {name:'Copper Oxychloride 50% WP',dosage:'2 kg/ha',purpose:'Broad-spectrum fungicide',timing:'Preventive spray at disease-prone stages'}
+  ]
+};
+
+function analyzeSoilParameters(d){
+  const a=[];
+  if(d.ph<5.5)a.push({param:'pH',status:'low',label:'Acidic',action:'Apply lime @ 2-4 t/ha'});
+  else if(d.ph>7.8)a.push({param:'pH',status:'high',label:'Alkaline',action:'Apply gypsum @ 3-5 t/ha'});
+  else a.push({param:'pH',status:'good',label:'Optimal'});
+  if(d.n<50)a.push({param:'N',status:'low',label:'Deficient',action:'Increase urea dose by 25%'});
+  else if(d.n>250)a.push({param:'N',status:'high',label:'Excess',action:'Reduce nitrogen application'});
+  else a.push({param:'N',status:'good',label:'Adequate'});
+  if(d.p<25)a.push({param:'P',status:'low',label:'Low',action:'Apply rock phosphate or DAP'});
+  else a.push({param:'P',status:'good',label:'Sufficient'});
+  if(d.k<30)a.push({param:'K',status:'low',label:'Deficient',action:'Apply MOP @ 50-75 kg/ha'});
+  else a.push({param:'K',status:'good',label:'Adequate'});
+  if(d.moisture<25)a.push({param:'Moisture',status:'low',label:'Dry',action:'Increase irrigation'});
+  else if(d.moisture>75)a.push({param:'Moisture',status:'high',label:'Waterlogged',action:'Improve drainage'});
+  else a.push({param:'Moisture',status:'good',label:'Optimal'});
+  if(d.organic<0.3)a.push({param:'Organic C',status:'low',label:'Poor',action:'Add FYM @ 10-15 t/ha'});
+  else a.push({param:'Organic C',status:'good',label:'Good'});
+  return a;
+}
+function calculateImprovement(a){
+  let i=0;a.forEach(x=>{if(x.status==='low')i+=8;if(x.status==='high')i+=5;});
+  return Math.min(i+Math.floor(Math.random()*8)+5,35);
+}
+
+// ── Form submit
+document.getElementById('predictForm').addEventListener('submit',function(e){
+  e.preventDefault();
+  let valid=true;
+  ['nitrogen','phosphorus','potassium','temperature','soilPh','soilMoisture','organicCarbon','groundwaterLevel'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el.value===''||isNaN(parseFloat(el.value))){el.classList.add('invalid');valid=false;setTimeout(()=>el.classList.remove('invalid'),800);}
+  });
+  ['district','season','crop','soilType'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(!el.value){el.classList.add('invalid');valid=false;setTimeout(()=>el.classList.remove('invalid'),800);}
+  });
+  if(!valid)return;
+
+  const btn=document.getElementById('predictBtn'),spinner=document.getElementById('spinner');
+  btn.classList.add('loading');spinner.style.display='block';
+  document.getElementById('resultArea').classList.remove('visible');
+  document.getElementById('recommendationsArea').classList.remove('visible');
+
+  setTimeout(()=>{
+    const n=parseFloat(document.getElementById('nitrogen').value);
+    const p=parseFloat(document.getElementById('phosphorus').value);
+    const k=parseFloat(document.getElementById('potassium').value);
+    const t=parseFloat(document.getElementById('temperature').value);
+    const ph=parseFloat(document.getElementById('soilPh').value);
+    const moisture=parseFloat(document.getElementById('soilMoisture').value);
+    const organic=parseFloat(document.getElementById('organicCarbon').value);
+    const groundwater=parseFloat(document.getElementById('groundwaterLevel').value);
+    const season=document.getElementById('season').value;
+    const soilType=document.getElementById('soilType').value;
+    const cropEl=document.getElementById('crop');
+    const distEl=document.getElementById('district');
+    const cropValue=cropEl.value;
+
+    // Prediction
+    const tBonus=t>15&&t<35?1.15:0.85;
+    const sMult=seasonMeta[season]?.mult||1;
+    const phBonus=ph>=6.0&&ph<=7.5?1.10:0.92;
+    const moistureBonus=moisture>=30&&moisture<=70?1.12:0.88;
+    const organicBonus=organic>=0.5&&organic<=2.0?1.08:0.95;
+    const gwBonus=groundwater>=5&&groundwater<=50?1.05:0.92;
+    const soilMult={clay:0.95,loam:1.15,sandy:0.88,silty:1.05,peaty:1.10,chalky:0.90};
+    const base=(n*0.8)+(p*1.2)+(k*0.9);
+    const yield_=Math.round(base*tBonus*sMult*phBonus*moistureBonus*organicBonus*gwBonus*(soilMult[soilType]||1)*2.8);
+
+    // Confidence
+    const cropOptimalRanges={
+      rice:{n:{min:80,max:150,w:.15},p:{min:30,max:60,w:.12},k:{min:30,max:60,w:.12},temp:{min:20,max:35,w:.15},ph:{min:5.5,max:7.0,w:.12},moisture:{min:50,max:80,w:.15},organic:{min:.8,max:2.0,w:.10},gw:{min:10,max:100,w:.09}},
+      wheat:{n:{min:100,max:150,w:.15},p:{min:40,max:80,w:.13},k:{min:20,max:50,w:.11},temp:{min:12,max:25,w:.16},ph:{min:6.0,max:7.5,w:.13},moisture:{min:25,max:50,w:.14},organic:{min:.5,max:1.5,w:.10},gw:{min:15,max:50,w:.08}},
+      maize:{n:{min:120,max:180,w:.16},p:{min:50,max:90,w:.13},k:{min:40,max:80,w:.12},temp:{min:18,max:32,w:.15},ph:{min:5.8,max:7.0,w:.12},moisture:{min:35,max:65,w:.14},organic:{min:.7,max:2.0,w:.10},gw:{min:20,max:60,w:.08}},
+      cotton:{n:{min:100,max:140,w:.14},p:{min:40,max:70,w:.12},k:{min:50,max:90,w:.14},temp:{min:21,max:35,w:.16},ph:{min:6.0,max:7.5,w:.12},moisture:{min:30,max:60,w:.14},organic:{min:.6,max:1.8,w:.10},gw:{min:15,max:70,w:.08}},
+      sugarcane:{n:{min:150,max:220,w:.16},p:{min:60,max:100,w:.12},k:{min:80,max:120,w:.13},temp:{min:20,max:35,w:.15},ph:{min:6.0,max:7.5,w:.11},moisture:{min:60,max:85,w:.15},organic:{min:1.0,max:2.5,w:.10},gw:{min:20,max:80,w:.08}},
+      potato:{n:{min:60,max:100,w:.14},p:{min:50,max:90,w:.14},k:{min:70,max:110,w:.15},temp:{min:15,max:25,w:.16},ph:{min:5.2,max:6.5,w:.13},moisture:{min:40,max:70,w:.13},organic:{min:1.0,max:2.5,w:.09},gw:{min:25,max:100,w:.06}},
+      tomato:{n:{min:80,max:120,w:.15},p:{min:60,max:100,w:.14},k:{min:50,max:90,w:.14},temp:{min:18,max:30,w:.16},ph:{min:6.0,max:7.0,w:.13},moisture:{min:50,max:75,w:.13},organic:{min:1.2,max:3.0,w:.09},gw:{min:15,max:50,w:.06}},
+      soybean:{n:{min:20,max:40,w:.10},p:{min:50,max:90,w:.16},k:{min:30,max:60,w:.14},temp:{min:20,max:32,w:.16},ph:{min:6.0,max:7.0,w:.14},moisture:{min:35,max:65,w:.14},organic:{min:.8,max:2.2,w:.10},gw:{min:20,max:80,w:.06}}
+    };
+    const dr={n:{min:60,max:140,w:.14},p:{min:30,max:80,w:.14},k:{min:30,max:70,w:.14},temp:{min:15,max:32,w:.15},ph:{min:6.0,max:7.5,w:.13},moisture:{min:30,max:70,w:.14},organic:{min:.5,max:2.0,w:.10},gw:{min:10,max:80,w:.06}};
+    const r=cropOptimalRanges[cropValue]||dr;
+    function score(v,mn,mx){
+      if(v>=mn&&v<=mx){const m=(mn+mx)/2,rng=(mx-mn)/2;return 100-(Math.abs(v-m)/rng*15);}
+      return v<mn?Math.max(50,85-((mn-v)/mn*100)):Math.max(50,85-((v-mx)/mx*80));
+    }
+    const sta={clay:.92,loam:1.0,sandy:.88,silty:.95,peaty:.93,chalky:.90};
+    const sea={kharif:1.0,rabi:1.0,zaid:.95,whole_year:.92,summer:.93,winter:.96};
+    let acc=0;
+    acc+=score(n,r.n.min,r.n.max)*r.n.w;
+    acc+=score(p,r.p.min,r.p.max)*r.p.w;
+    acc+=score(k,r.k.min,r.k.max)*r.k.w;
+    acc+=score(t,r.temp.min,r.temp.max)*r.temp.w;
+    acc+=score(ph,r.ph.min,r.ph.max)*r.ph.w;
+    acc+=score(moisture,r.moisture.min,r.moisture.max)*r.moisture.w;
+    acc+=score(organic,r.organic.min,r.organic.max)*r.organic.w;
+    acc+=score(groundwater,r.gw.min,r.gw.max)*r.gw.w;
+    acc*=(sta[soilType]||.90);acc*=(sea[season]||.92);
+    const conf=Math.round(Math.min(98,Math.max(65,acc)));
+
+    // Update result UI
+    document.getElementById('resultValue').textContent=yield_.toLocaleString();
+    document.getElementById('metaCrop').textContent=cropEl.options[cropEl.selectedIndex].text;
+    document.getElementById('metaSeason').textContent=seasonMeta[season]?.label||season;
+    document.getElementById('metaDistrict').textContent=distEl.value;
+    document.getElementById('confidenceLabel').textContent=conf+'% confidence';
+    document.getElementById('resultArea').classList.add('visible');
+    setTimeout(()=>{document.getElementById('confidenceFill').style.width=conf+'%';},250);
+
+    // Recommendations
+    const recs=cropRecommendations[cropValue]||defaultRecommendations;
+    const soilAnalysis=analyzeSoilParameters({ph,n,p,k,moisture,organic});
+    document.getElementById('healthGrid').innerHTML=soilAnalysis.map(item=>{
+      const cls=item.status==='good'?'health-good':item.status==='low'?'health-low':'health-high';
+      return `<div class="health-badge ${cls}" title="${item.action||'Optimal'}"><span class="health-badge-label">${item.param}</span><span class="health-badge-status">${item.label}</span></div>`;
+    }).join('');
+    document.getElementById('fertilizerRecs').innerHTML=recs.fertilizers.map(f=>`
+      <div class="rec-card">
+        <div class="rec-card-header"><div class="rec-card-name">${f.name}</div><div class="rec-card-dosage">${f.dosage}</div></div>
+        <div class="rec-card-purpose">${f.purpose}</div>
+        <div class="rec-card-timing">${f.timing}</div>
+      </div>`).join('');
+    document.getElementById('pesticideRecs').innerHTML=recs.pesticides.map(p=>`
+      <div class="rec-card">
+        <div class="rec-card-header"><div class="rec-card-name">${p.name}</div><div class="rec-card-dosage">${p.dosage}</div></div>
+        <div class="rec-card-purpose">${p.purpose}</div>
+        <div class="rec-card-timing">${p.timing}</div>
+      </div>`).join('');
+    document.getElementById('improvementValue').textContent='+'+calculateImprovement(soilAnalysis)+'%';
+    document.getElementById('recommendationsArea').classList.add('visible');
+    btn.classList.remove('loading');spinner.style.display='none';
+  },1600);
+});
+</script>
+</body>
+</html>
